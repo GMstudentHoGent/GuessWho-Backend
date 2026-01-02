@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Character {
+  id                 Int                 @id @unique @default(autoincrement()) @db.UnsignedInt
+  name               String              @db.VarChar(25)
+  picture            String              @db.VarChar(25)
+  bought_present_for Int?                @unique @db.UnsignedInt
+  boughtPresentFor   Character?          @relation("BoughtPresentFor", fields: [bought_present_for], references: [id])
+  presentBuyer       Character?          @relation("BoughtPresentFor")
+  answers            Answer[]
+  sendMessages       Message[]           @relation("MessageSender")
+  receivedMessages   Message[]           @relation("MessageReceiver")
+  selectedCharacters SelectedCharacter[] @relation("SelectedCharacterCharacter")
+  users              SelectedCharacter[] @relation("SelectedCharacterUser")
+
+  @@map("characters")
+}
+
+model Message {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  fromId    Int       @db.UnsignedInt
+  toId      Int       @db.UnsignedInt
+  message   String    @db.Text
+  timestamp DateTime  @default(now())
+  read      Boolean   @default(false)
+  sender    Character @relation("MessageSender", fields: [fromId], references: [id], onDelete: Cascade)
+  receiver  Character @relation("MessageReceiver", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@index([fromId, toId])
+  @@index([timestamp])
+  @@index([toId], map: "messages_toId_fkey")
+  @@map("messages")
+}
+
+model Question {
+  id       Int      @id @unique @default(autoincrement()) @db.UnsignedInt
+  question String   @db.VarChar(255)
+  answers  Answer[]
+
+  @@map("questions")
+}
+
+model Answer {
+  characterId Int       @db.UnsignedInt
+  questionId  Int       @db.UnsignedInt
+  answer      String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  question    Question  @relation(fields: [questionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([characterId, questionId])
+  @@index([questionId], map: "answers_questionId_fkey")
+  @@map("answers")
+}
+
+model SelectedCharacter {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  characterId Int       @db.UnsignedInt
+  userId      Int       @db.UnsignedInt
+  selected    Boolean
+  character   Character @relation("SelectedCharacterCharacter", fields: [characterId], references: [id])
+  user        Character @relation("SelectedCharacterUser", fields: [userId], references: [id])
+
+  @@unique([userId, characterId])
+  @@index([characterId], map: "selected_characters_characterId_fkey")
+  @@map("selected_characters")
+}
